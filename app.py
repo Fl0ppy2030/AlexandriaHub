@@ -282,25 +282,28 @@ def admin():
 
     from datetime import datetime
     from sqlalchemy import func
+    from collections import defaultdict
+
+    livros = Livro.query.all()
+    alunos = Aluno.query.all()
+    alugados = Emprestimo.query.all()
 
     # Dados para o dashboard
-    total_livros = Livro.query.count()
-    total_alunos = Aluno.query.count()
-    total_emprestimos = Emprestimo.query.count()
+    total_livros = len(livros)
+    total_alunos = len(alunos)
+    total_emprestimos = len(alugados)
     atrasados = sum(
-        1 for e in Emprestimo.query.all()
+        1 for e in alugados
         if e.data_devolucao and e.data_devolucao < datetime.now()
     )
 
-    # Empréstimos por mês (últimos 6 meses)
-    from collections import defaultdict
+    # Empréstimos por mês
     emprestimos_por_mes = defaultdict(int)
-    for e in Emprestimo.query.all():
+    for e in alugados:
         chave = e.data_emprestimo.strftime('%m/%Y')
         emprestimos_por_mes[chave] += 1
 
     # Top 5 livros mais emprestados
-    from sqlalchemy import func
     top_livros_query = db.session.query(
         Livro.titulo,
         func.count(Emprestimo.id).label('total')
@@ -310,9 +313,9 @@ def admin():
 
     return render_template(
         'admin.html',
-        livros=Livro.query.all(),
-        alunos=Aluno.query.all(),
-        alugados=Emprestimo.query.all(),
+        livros=livros,
+        alunos=alunos,
+        alugados=alugados,
         now=datetime.now(),
         total_livros=total_livros,
         total_alunos=total_alunos,
